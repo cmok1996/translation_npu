@@ -1,6 +1,6 @@
 # Start the second PowerShell window as administrator
 Start-Process powershell -Verb RunAs -ArgumentList @"
-    -NoExit -Command "cd '$PSScriptRoot'; .\ovms_venv\Scripts\Activate.ps1; .\ovms\setupvars.ps1; ovms --rest_port 8000 --config_path ~\models\config_4b.json"
+    -NoExit -Command "cd '$PSScriptRoot'; .\ovms_venv\Scripts\Activate.ps1; .\ovms\setupvars.ps1; ovms --rest_port 8000 --config_path .\models\config.json"
 "@
 
 Start-Process powershell -Verb RunAs -ArgumentList @"

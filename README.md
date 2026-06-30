@@ -33,13 +33,13 @@ mkdir models
 
 ### Export LLM
 ```bash
-python export_model.py text_generation --source_model aisingapore/Gemma-SEA-LION-v4-4B-VL --model_name aisingapore/Gemma-SEA-LION-v4-4B-VL-4BIT --target_device NPU --config_file_path models/config.json --model_repository_path models --overwrite_models --max_prompt_len 1024 --extra_quantization_params "--sym --ratio 1.0 --group-size 128" --ov_cache_dir ./models/.ov_cache
+python export_model.py text_generation --source_model aisingapore/Gemma-SEA-LION-v4-4B-VL --model_name aisingapore/Gemma-SEA-LION-v4-4B-VL-OV-4BIT --target_device NPU --config_file_path models/config.json --model_repository_path models --overwrite_models --max_prompt_len 1024 --extra_quantization_params "--sym --ratio 1.0 --group-size 128" --ov_cache_dir ./models/.ov_cache
 ```
 
 OR download converted model manually and add to config
 
 ```bash
-ovms.exe --add_to_config --config_path models\config.json --model_name aisingapore/Gemma-SEA-LION-v4-4B-VL-4BIT --model_path aisingapore/Gemma-SEA-LION-v4-4B-VL-4BIT
+ovms.exe --add_to_config --config_path models\config.json --model_name aisingapore/Gemma-SEA-LION-v4-4B-VL-OV-4BIT --model_path aisingapore/Gemma-SEA-LION-v4-4B-VL-OV-4BIT
 ```
 
 ### Export whisper
