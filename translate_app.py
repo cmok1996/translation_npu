@@ -29,7 +29,7 @@ import queue
 # whisper_pipeline = pipeline("automatic-speech-recognition", model="openai/whisper-small")
 whisper_pipeline = whisper.load_model("small")
 DEVICE = "NPU"
-MODEL_DIR = "./models"
+MODEL_DIR =  "C:/Users/aicoe/translation_npu/models" #"./models" 
 STT_MODEL = "openai/whisper-medium"
 WHISPER_RUNTIME = 'openvino_genai' #'oga' #'dpais'
 if DEVICE == "NPU":
@@ -58,14 +58,12 @@ llm_client = openai.OpenAI(
     api_key = API_KEY,
     # streaming = True
 )
-MODEL =  "aisingapore/Llama-SEA-LION-v3-8B-IT-4bit-group-sym-ov" # "microsoft/Phi-4-mini-instruct-4bit-group-sym-ov"" #   ###"Qwen/Qwen2.5-7B-Instruct-4bit-sym-ov" #"aisingapore/Llama-SEA-LION-v3-8B-IT-4bit-group-sym-ov" #"aisingapore/Llama-SEA-LION-v3.5-8B-R-4bit-sym-ov" # "aisingapore/Llama-SEA-LION-v3-8B-IT-4bit-group-sym-ov" #"Qwen\Qwen3-4B-4bit-sym-ov"  #'qwen2.5' #"csalab/sealion3.5:8b-Q4_K_M" #"aisingapore/Llama-SEA-LION-v3.5-8B-R"
+MODEL = "aisingapore/Gemma-SEA-LION-v4-4B-VL-OV-4BIT" #"Gemma-SEA-LION-v4-27B-OV-4bit" #"aisingapore/Llama-SEA-LION-v3-8B-IT-4bit-group-sym-ov" # "microsoft/Phi-4-mini-instruct-4bit-group-sym-ov"" #   ###"Qwen/Qwen2.5-7B-Instruct-4bit-sym-ov" #"aisingapore/Llama-SEA-LION-v3-8B-IT-4bit-group-sym-ov" #"aisingapore/Llama-SEA-LION-v3.5-8B-R-4bit-sym-ov" # "aisingapore/Llama-SEA-LION-v3-8B-IT-4bit-group-sym-ov" #"Qwen\Qwen3-4B-4bit-sym-ov"  #'qwen2.5' #"csalab/sealion3.5:8b-Q4_K_M" #"aisingapore/Llama-SEA-LION-v3.5-8B-R"
 LANGUAGES_TO_CODE = {v:k for k,v in LANGUAGES.items()}
 CHUNK_LENGTH_MS = 30 * 1000
 STEP_SIZE_MS = 30 * 1000
 
 os.makedirs('tmp', exist_ok = True)
-
-
 
 # --- Audio transcription ---
 def load_audio_file(audio_file):
@@ -90,16 +88,35 @@ def load_audio_file(audio_file):
         print(f"Error loading audio file: {str(e)}")
         return None
 
+# def detect_audio_language(audio_file):
+#     audio = whisper.load_audio(audio_file)
+#     audio = whisper.pad_or_trim(audio)  # make sure it's 30 seconds
+#     # make log-Mel spectrogram and move to the same device as the model
+#     mel = whisper.log_mel_spectrogram(audio, n_mels=whisper_pipeline.dims.n_mels).to(whisper_pipeline.device)
+#     # detect the spoken language
+#     _, probs = whisper_pipeline.detect_language(mel)
+#     lang_code = next(iter({max(probs, key=probs.get)}))
+#     lang = LANGUAGES[lang_code].title()
+#     return lang
+
 def detect_audio_language(audio_file):
-    audio = whisper.load_audio(audio_file)
-    audio = whisper.pad_or_trim(audio)  # make sure it's 30 seconds
-    # make log-Mel spectrogram and move to the same device as the model
-    mel = whisper.log_mel_spectrogram(audio, n_mels=whisper_pipeline.dims.n_mels).to(whisper_pipeline.device)
-    # detect the spoken language
+    # 1. Load the audio using librosa at Whisper's required 16000Hz sample rate
+    # librosa handles the decoding natively for most formats
+    raw_audio, _ = librosa.load(audio_file, sr=16000)
+    
+    # 2. Whisper expects a 30-second padded/trimmed float32 numpy array
+    # whisper.pad_or_trim handles this automatically
+    audio_segment = whisper.pad_or_trim(raw_audio)
+    
+    # 3. Convert to log-Mel spectrogram (this is what the model actually reads)
+    # You will need your whisper model instance here, e.g., whisper_model
+    mel = whisper.log_mel_spectrogram(audio_segment).to(whisper_pipeline.device)
+    
+    # 4. Detect the language
     _, probs = whisper_pipeline.detect_language(mel)
-    lang_code = next(iter({max(probs, key=probs.get)}))
-    lang = LANGUAGES[lang_code].title()
-    return lang
+    detected_lang = max(probs, key=probs.get)
+    
+    return detected_lang
 
 def chunk_audio(audio, chunk_length_ms, step_size_ms):
     chunks = []
@@ -247,7 +264,10 @@ Text: {text}
         
         out = ''
         for chunk in response:
-            out += (chunk.choices[0].delta.content or "")
+            try:
+                out += (chunk.choices[0].delta.content or "")
+            except:
+                pass
             yield out
     else:
         raw_text = response.choices[0].message.content
@@ -345,7 +365,10 @@ Summary:"""
 
     out = ''
     for chunk in response:
-        out += (chunk.choices[0].delta.content or "")
+        try:
+            out += (chunk.choices[0].delta.content or "")
+        except:
+            pass
         yield out
 
 
@@ -401,15 +424,34 @@ Summary:"""
 
 def get_source_language( audio_file, source_language,):
     if source_language == "Auto-Detect":
-        source_language = detect_audio_language(audio_file)
+        source_language_raw = detect_audio_language(audio_file)
+
+        WHISPER_TO_GRADIO_LANG = {
+            "en": "English",
+            "zh": "Chinese",
+            "id": "Indonesian",
+            "ms": "Malay",
+            "tl": "Tagalog",
+            "my": "Burmese",
+            "vi": "Vietnamese",
+            "th": "Thai",
+            "lo": "Lao",
+            "ta": "Tamil",
+            "km": "Khmer"
+        }
+
+        source_language = WHISPER_TO_GRADIO_LANG.get(source_language_raw, "English")
+        
         print(f"Detected language: {source_language}")
+
+
     return source_language
     
 # --- Main pipeline ---
 def voice_to_voice(audio_file, source_language, target_language):
     processed_audio = load_audio_file(audio_file)
     print(f'Done loading audio')
-    source_language = get_source_language(processed_audio, source_language)
+    source_language = get_source_language(audio_file, source_language)
     # if source_language == "Auto-Detect":
     #     source_language = detect_audio_language(processed_audio)
     #     print(f"Detected language: {source_language}")

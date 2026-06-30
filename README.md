@@ -17,23 +17,29 @@ Visual Studio Build Microsoft C++ Build Tools - https://visualstudio.microsoft.c
 
 ### Install ovms
 ```bash
-curl -L https://github.com/openvinotoolkit/model_server/releases/download/v2025.3/ovms_windows_python_on.zip -o ovms.zip
+curl -L https://github.com/openvinotoolkit/model_server/releases/download/v2026.2/ovms_windows_2026.2.0_python_on.zip -o ovms.zip
 tar -xf ovms.zip
 ```
 
 ### Gather scripts
 ```bash
-curl https://raw.githubusercontent.com/openvinotoolkit/model_server/refs/heads/releases/2025/3/demos/common/export_models/export_model.py -o export_model.py
+curl https://raw.githubusercontent.com/openvinotoolkit/model_server/refs/heads/releases/2026/2/demos/common/export_models/export_model.py -o export_model.py
 python -m venv ovms_venv
 ovms_venv\Scripts\activate
-pip3 install -r https://raw.githubusercontent.com/openvinotoolkit/model_server/refs/heads/releases/2025/3/demos/common/export_models/requirements.txt
-pip install optimum-intel==1.24.0 optimum==1.26.1 --no-cache
+pip3 install -r https://raw.githubusercontent.com/openvinotoolkit/model_server/refs/heads/releases/2026/2/demos/common/export_models/requirements.txt
+# pip install optimum-intel==1.24.0 optimum==1.26.1 --no-cache
 mkdir models
 ```
 
 ### Export LLM
 ```bash
-python export_model.py text_generation --source_model aisingapore/Llama-SEA-LION-v3-8B-IT --model_name aisingapore/Llama-SEA-LION-v3-8B-IT-4bit-group-sym-ov --target_device NPU --config_file_path models/config.json --model_repository_path models --overwrite_models --max_prompt_len 1024 --extra_quantization_params "--task text-generation-with-past --sym --ratio 1.0 --group-size 128" --ov_cache_dir ./models/.ov_cache
+python export_model.py text_generation --source_model aisingapore/Gemma-SEA-LION-v4-4B-VL --model_name aisingapore/Gemma-SEA-LION-v4-4B-VL-4BIT --target_device NPU --config_file_path models/config.json --model_repository_path models --overwrite_models --max_prompt_len 1024 --extra_quantization_params "--sym --ratio 1.0 --group-size 128" --ov_cache_dir ./models/.ov_cache
+```
+
+OR download converted model manually and add to config
+
+```bash
+ovms.exe --add_to_config --config_path models\config.json --model_name aisingapore/Gemma-SEA-LION-v4-4B-VL-4BIT --model_path aisingapore/Gemma-SEA-LION-v4-4B-VL-4BIT
 ```
 
 ### Export whisper
